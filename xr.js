@@ -172,14 +172,15 @@ function capCam(t) { const k = ease(clamp(t / DUR, 0, 1)) * 0.55 + clamp(t / DUR
 function overlay(g, t, W, H) {
   const s = H / 720; const fi = 1 - smooth(0, 2, t), fo = smooth(DUR - 2, DUR, t); const a = Math.max(fi, fo); if (a > 0) { g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(0, 0, W, H); }
   const ta = smooth(1.5, 3, t) * (1 - smooth(6.5, 8, t)); textCard(g, 'M O S S   G A R D E N', W / 2, H * 0.4, 50 * s, ta, { weight: 400 }); textCard(g, 'an explorable WebXR world  -  every model built in code', W / 2, H * 0.4 + 48 * s, 19 * s, ta * 0.9, { font: 'Helvetica, Arial, sans-serif' });
-  const ea = smooth(DUR - 9, DUR - 7.5, t) * (1 - smooth(DUR - 2.5, DUR - 1, t)); textCard(g, 'Walk it in your browser or a VR headset', W / 2, H * 0.84, 24 * s, ea, { weight: 400 }); textCard(g, 'by Mick Paja', W / 2, H * 0.84 + 34 * s, 16 * s, ea * 0.85, { font: 'Helvetica, Arial, sans-serif' });
+  const ea = smooth(DUR - 9, DUR - 7.5, t) * (1 - smooth(DUR - 2.5, DUR - 1, t)); textCard(g, 'Walk it in your browser or a VR headset', W / 2, H * 0.84, 24 * s, ea, { weight: 400 }); textCard(g, 'created by AI (Anthropic Claude), directed by Mick Paja', W / 2, H * 0.84 + 34 * s, 16 * s, ea * 0.85, { font: 'Helvetica, Arial, sans-serif' });
 }
 
 // ---------- loops ----------
 addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 if (CAPTURE) {
-  scene.remove(dolly); const out = document.createElement('canvas'); const og = out.getContext('2d'); document.getElementById('help').remove();
+  scene.remove(dolly); dolly.remove(camera); const out = document.createElement('canvas'); const og = out.getContext('2d'); document.getElementById('help').remove();
   window.__renderAt = t => { updateWorld(t); capCam(t); renderer.render(scene, camera); out.width = renderer.domElement.width; out.height = renderer.domElement.height; og.drawImage(renderer.domElement, 0, 0); overlay(og, t, out.width, out.height); return out.toDataURL('image/jpeg', 0.92); };
+  window.__dbg = () => ({ p: camera.position.toArray().map(v => +v.toFixed(2)), h: +heightAt(camera.position.x, camera.position.z).toFixed(2) });
   window.__ready = true; renderer.render(scene, camera); console.log('drawcalls', renderer.info.render.calls, 'tris', renderer.info.render.triangles);
 } else {
   let last = performance.now();
