@@ -1,5 +1,5 @@
 // STAR COURIER - a tiny-planet delivery game. Design + direction: Mick Paja. Code written with Claude (AI).
-// Hero character: designed with Meshy (AI concept image + AI 3D sculpt), rebuilt procedurally. Planet, houses, trees, stars: procedural geometry (AI-written code).
+// Created by an AI system (Anthropic Claude, via Claude Code) at the direction of Mick Paja. Hero look-developed in Meshy AI (concept image + 3D sculpt), rebuilt procedurally.
 import { THREE, CAPTURE, rng, clamp, smooth, lerp, makeRenderer, glowTexture, skyDome, textCard } from './common.js';
 
 const R = rng(11);
@@ -174,8 +174,9 @@ function step(dt) {
   // delivery
   const tgt = houses[S.target];
   if (S.carrying && tgt.door.dot(S.pos) > 0.996) { S.carrying = false; tgt.lit = true; S.lit++; sfx('deliver'); flash(S.lit === HOMES ? 'Every home is glowing!' : `Home ${S.lit} of ${HOMES} lit`);
-    const left = houses.map((h, i) => i).filter(i => !houses[i].lit); if (!left.length) { S.over = true; S.win = true; } else S.target = left.sort((a, b) => houses[b].dir.dot(S.pos) - houses[a].dir.dot(S.pos))[Math.min(1, left.length - 1)]; }
-  // gloom
+    const left = houses.map((h, i) => i).filter(i => !houses[i].lit); if (!left.length) { S.over = true; S.win = true; S.winT = S.t; } else S.target = left.sort((a, b) => houses[b].dir.dot(S.pos) - houses[a].dir.dot(S.pos))[Math.min(1, left.length - 1)]; }
+  // gloom (positions advanced in sim time)
+  glooms.forEach(g => { g.dir.copy(g.axis.clone().cross(new THREE.Vector3(0, 1, 0.3)).normalize().applyAxisAngle(g.axis, S.t * g.sp + g.ph)); });
   glooms.forEach(g => { if (g.dir.dot(S.pos) > 0.9975 && S.h < 0.6 && S.carrying) { S.carrying = false; sfx('drop'); flash('A Gloom snuffed your star!'); spawnStar(S.t); } });
   if (S.t > DAY) { S.over = true; S.win = false; }
 }
@@ -206,7 +207,7 @@ function visuals(time, dt) {
   stars.forEach(s => { const k = clamp((S.t - s.born) / (s.land - s.born), 0, 1); const p = s.dir.clone().multiplyScalar(s.r + (1 - k) * 30).addScaledVector(s.side, (1 - k) * 18); s.m.position.copy(p); s.m.rotation.y = time * 2; s.m.quaternion.setFromUnitVectors(UP, s.dir).multiply(q.setFromAxisAngle(UP, time * 2));
     s.m.position.addScaledVector(s.dir, Math.sin(time * 3) * 0.1 * k); s.trail.visible = k < 1; if (k < 1) { const dirv = s.dir.clone().multiplyScalar(30).addScaledVector(s.side, 18).normalize(); s.trail.position.copy(p).addScaledVector(dirv, 2); s.trail.quaternion.setFromUnitVectors(UP, dirv); } });
   // glooms wander on great circles
-  glooms.forEach((g, i) => { const a = time * g.sp + g.ph; const base = new THREE.Vector3(1, 0, 0).applyAxisAngle(g.axis, 0); g.dir.copy(g.axis.clone().cross(new THREE.Vector3(0, 1, 0.3)).normalize().applyAxisAngle(g.axis, a)); g.g.position.copy(g.dir).multiplyScalar(surfR(g.dir) + 0.55 + Math.abs(Math.sin(time * 4 + i)) * 0.3); g.g.quaternion.setFromUnitVectors(UP, g.dir); g.g.rotateY(-a * 3); });
+  glooms.forEach((g, i) => { const a = S.t * g.sp + g.ph; const base = new THREE.Vector3(1, 0, 0).applyAxisAngle(g.axis, 0); g.dir.copy(g.axis.clone().cross(new THREE.Vector3(0, 1, 0.3)).normalize().applyAxisAngle(g.axis, a)); g.g.position.copy(g.dir).multiplyScalar(surfR(g.dir) + 0.55 + Math.abs(Math.sin(time * 4 + i)) * 0.3); g.g.quaternion.setFromUnitVectors(UP, g.dir); g.g.rotateY(-a * 3); });
   clouds.rotation.y = time * 0.02; clouds.rotation.x = time * 0.007;
 }
 
@@ -241,8 +242,8 @@ let winAt = -1;
 function capCards(g, vt, W, H) {
   const s = H / 720; const a = 1 - smooth(3, 4.2, vt);
   if (a > 0) { g.fillStyle = `rgba(12,16,44,${0.55 * a})`; g.fillRect(0, 0, W, H); textCard(g, 'STAR COURIER', W / 2, H * 0.4, 76 * s, a, { weight: 800, font: 'system-ui, Arial', spacing: 6 }); textCard(g, 'a tiny-planet delivery game  -  gameplay at 1.6x speed', W / 2, H * 0.4 + 66 * s, 22 * s, a, { font: 'system-ui, Arial' }); textCard(g, 'by Mick Paja', W / 2, H * 0.4 + 100 * s, 18 * s, a * 0.85, { font: 'system-ui, Arial' }); }
-  if (S.over && winAt < 0) winAt = vt;
-  if (winAt > 0) { const b = smooth(winAt + 3, winAt + 4, vt); if (b > 0) { g.fillStyle = `rgba(12,16,44,${0.85 * b})`; g.fillRect(0, 0, W, H); textCard(g, 'STAR COURIER', W / 2, H * 0.38, 64 * s, b, { weight: 800, font: 'system-ui, Arial', spacing: 6 }); textCard(g, 'Play it free in your browser (keyboard or touch)', W / 2, H * 0.38 + 60 * s, 22 * s, b, { font: 'system-ui, Arial' }); textCard(g, 'All 3D built in code with AI assistance  -  hero designed with Meshy', W / 2, H * 0.38 + 96 * s, 18 * s, b * 0.85, { font: 'system-ui, Arial' }); } }
+  if (S.over && winAt < 0) winAt = S.win ? 3.5 + S.winT / 1.6 : vt;
+  if (winAt > 0) { const b = smooth(winAt + 3, winAt + 4, vt); if (b > 0) { g.fillStyle = `rgba(12,16,44,${0.97 * b})`; g.fillRect(0, 0, W, H); textCard(g, 'STAR COURIER', W / 2, H * 0.38, 64 * s, b, { weight: 800, font: 'system-ui, Arial', spacing: 6 }); textCard(g, 'Play it free in your browser (keyboard or touch)', W / 2, H * 0.38 + 60 * s, 22 * s, b, { font: 'system-ui, Arial' }); textCard(g, 'Created by AI (Anthropic Claude) in code  -  hero designed with Meshy AI', W / 2, H * 0.38 + 96 * s, 18 * s, b * 0.85, { font: 'system-ui, Arial' }); } }
 }
 
 // ---------- loops ----------
